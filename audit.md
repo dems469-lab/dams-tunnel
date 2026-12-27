@@ -499,6 +499,58 @@ Le workflow `Build APK` associé au même push a échoué séparément pendant `
 `encodedString value is not set`. La publication signée reste bloquée par le secret GitHub de
 keystore absent ou vide ; ce problème d’environnement doit être corrigé avant une release signée.
 
+## Refonte professionnelle DAMS TUNNEL — analyse préalable et plan
+
+### Architecture constatée
+
+- `MainActivity` conserve les actions VPN existantes via `LauncherManager` et ne doit pas être
+  remplacée par une nouvelle logique de démarrage.
+- `MainScreen` affiche actuellement le tiroir, les groupes de Configs et le pager de serveurs ;
+  `MainBottomBar` est un bandeau d’état avec FAB, pas une navigation multi-destinations.
+- `MainViewModel` reçoit les événements du service et expose l’état `isRunning`/`MainStatus`, ce qui
+  permet de moderniser l’affichage sans modifier le moteur VPN.
+- `CoreServiceManager.queryAllOutboundTrafficStats()` fournit des compteurs réels par outbound,
+  mais les réinitialise à chaque interrogation. Il n’existe pas encore de dépôt de compteurs
+  journaliers persistants, de page Consommation ou d’export CSV.
+- `NotificationManager` consomme déjà ces compteurs pour calculer les vitesses de notification,
+  mais ne publie pas de flux d’état destiné à l’accueil.
+- Aucun écran ou destination IP Finder autonome n’a été trouvé dans le code inspecté ; il faudra
+  réutiliser la source IP existante avant d’ajouter une destination, sans inventer de valeur.
+- Les profils, protocoles, sélection de serveur, mode VPN/proxy/root et logique de basculement ne
+  doivent pas être modifiés par la refonte visuelle.
+
+### Découpage de travail
+
+1. **Fondations visuelles** : composants de cartes, en-tête compact, états VPN, bouton circulaire,
+   grille de statistiques sans données simulées et navigation réservée aux destinations réellement
+   disponibles.
+2. **Collecte réelle** : dépôt local MMKV pour compteurs journaliers, session, reconnexions,
+   changements de date, déduplication et conservation de 90 jours.
+3. **Accueil complet** : serveur sélectionné, consommation/session, auto-switch et IP Finder en
+   réutilisant les actions existantes.
+4. **Page Consommation** : aujourd’hui/hier, synthèses 7/30 jours, graphique réel 7 jours, détail
+   14 jours, export CSV partageable et purge automatique.
+5. **Validation GitHub** : tests JVM déterministes, compilation/lint/assemblage Play Store et
+   F-Droid, puis tests appareil/émulateur pour VPN, navigation, reconnexion et export.
+
+### État de la phase de refonte
+
+Phase 0 — analyse : terminée. Aucune modification du moteur VPN ou des protocoles n’est prévue.
+
+Phase 1 — fondation de l’accueil : implémentée statiquement.
+
+- ajout d’un panneau de connexion central réutilisable avec anneaux circulaires, animation
+  discrète et bouton relié à `MainAction.ToggleService` ;
+- affichage de l’état provenant de `MainViewModel`, sans état VPN simulé ;
+- conservation du pager de Configs, des groupes, du tiroir, de la recherche et du bandeau d’état
+  existants ;
+- aucune modification du moteur, des protocoles, des profils ou de la sélection de serveur.
+
+Reste à faire après la phase 1 : implémenter la collecte persistante réelle, la carte serveur, la
+grille de statistiques avec valeurs absentes explicites, puis la page Consommation et son export.
+La compilation et le rendu appareil doivent être validés par GitHub Actions et un émulateur ou un
+appareil ; aucun build local n’est autorisé.
+
 ## Conclusion
 
 Le dépôt est exploitable comme projet Android et dispose d’une base de tests et de CI, mais il ne

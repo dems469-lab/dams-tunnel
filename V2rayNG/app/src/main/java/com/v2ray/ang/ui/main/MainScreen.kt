@@ -196,12 +196,18 @@ fun MainScreen(
         ) { innerPadding ->
             val layoutDirection = LocalLayoutDirection.current
 
-            if (groups.isNotEmpty()) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(innerPadding)
-                ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            ) {
+                MainConnectionPanel(
+                    isRunning = isRunning,
+                    displayText = displayText,
+                    onToggle = { onAction(MainAction.ToggleService) },
+                )
+
+                if (groups.isNotEmpty()) {
                     if (groups.size > 1) {
                         GroupTabBar(
                             groups = groups,
@@ -252,9 +258,9 @@ fun MainScreen(
                                 bottom = 80.dp
                             )
                         )
+                        }
                     }
                 }
             }
-        }
     }
 }
