@@ -14,9 +14,9 @@ import com.v2ray.ang.util.LogUtil
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import java.lang.ref.SoftReference
 
 /**
@@ -30,6 +30,8 @@ import java.lang.ref.SoftReference
  */
 class CoreRootService : Service(), ServiceControl {
 
+    private val serviceJob = SupervisorJob()
+    private val serviceScope = CoroutineScope(Dispatchers.IO + serviceJob)
     private var setupJob: Job? = null
 
     override fun onCreate() {
@@ -55,7 +57,7 @@ class CoreRootService : Service(), ServiceControl {
             return START_NOT_STICKY
         }
 
-        setupJob = CoroutineScope(Dispatchers.IO).launch {
+        setupJob = serviceScope.launch {
             if (!RootProxyManager.start(this@CoreRootService)) {
                 LogUtil.e(AppConfig.TAG, "StartCore-Root: failed to start root mode, stopping")
                 stopService()
@@ -72,11 +74,19 @@ class CoreRootService : Service(), ServiceControl {
         // tun to appear); if a stop arrives during that window, teardown would run first and
         // the setup would then re-install the rules + tun pointing at a now-dead core,
         // blackholing all traffic until the next start/stop cycle clears it.
-        runBlocking { setupJob?.cancelAndJoin() }
-        // Remove routing rules BEFORE stopping the core so traffic is never redirected
-        // to a dead listener. Synchronous on purpose — leaving rules behind breaks the net.
-        RootProxyManager.stop(this)
-        CoreServiceManager.stopCoreLoop()
+        // Root commands and native teardown must not run on the main thread. Cancel setup first,
+        // then remove routing rules before stopping the core so traffic is never redirected to a
+        // dead listener.
+        setupJob?.cancel()
+        serviceScope.launch {
+            try {
+                setupJob?.join()
+                RootProxyManager.stop(this@CoreRootService)
+                CoreServiceManager.stopCoreLoop()
+            } finally {
+                serviceJob.cancel()
+            }
+        }
     }
 
     override fun getService(): Service = this

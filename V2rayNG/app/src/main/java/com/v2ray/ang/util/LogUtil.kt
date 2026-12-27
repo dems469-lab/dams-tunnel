@@ -3,12 +3,14 @@ package com.v2ray.ang.util
 import android.util.Log
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.handler.MmkvManager
+import java.net.URI
 import java.util.Locale
 
 object LogUtil {
 
     private const val DEFAULT_LEVEL = "warning"
     private const val CACHE_UNSET = Int.MIN_VALUE
+    private const val REDACTED_URL = "<redacted-url>"
 
     @Volatile
     private var cachedMinPriority: Int = CACHE_UNSET
@@ -65,6 +67,20 @@ object LogUtil {
         }
     }
 
+    /** Returns only a URL's scheme, host, and port for safe diagnostic logging. */
+    fun redactUrl(rawUrl: String?): String {
+        val value = rawUrl?.trim().orEmpty()
+        if (value.isEmpty()) return "<empty-url>"
+
+        return runCatching {
+            val uri = URI(value)
+            val scheme = uri.scheme ?: return@runCatching REDACTED_URL
+            val host = uri.host ?: return@runCatching "$scheme://<redacted-host>"
+            val port = if (uri.port >= 0) ":${uri.port}" else ""
+            "$scheme://$host$port"
+        }.getOrDefault(REDACTED_URL)
+    }
+
     fun d(tag: String = AppConfig.TAG, message: String) = log(Log.DEBUG, tag, message)
     fun i(tag: String = AppConfig.TAG, message: String) = log(Log.INFO, tag, message)
     fun w(tag: String = AppConfig.TAG, message: String) = log(Log.WARN, tag, message)
@@ -75,4 +91,3 @@ object LogUtil {
     fun w(tag: String = AppConfig.TAG, message: String, throwable: Throwable) = log(Log.WARN, tag, message, throwable)
     fun e(tag: String = AppConfig.TAG, message: String, throwable: Throwable) = log(Log.ERROR, tag, message, throwable)
 }
-

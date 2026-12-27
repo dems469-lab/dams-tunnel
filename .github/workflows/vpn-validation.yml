@@ -1,0 +1,106 @@
+name: VPN validation
+
+on:
+  pull_request:
+    branches:
+      - master
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-validation:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          submodules: recursive
+          fetch-depth: 0
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+        with:
+          log-accepted-android-sdk-licenses: false
+          cmdline-tools-version: '14742923'
+          packages: 'platforms;android-37.0 build-tools;37.0.0 platform-tools'
+
+      - name: Install NDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "y" | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            --channel=0 \
+            --install "ndk;30.0.16248370"
+          echo "NDK_HOME=$ANDROID_HOME/ndk/30.0.16248370" >> "$GITHUB_ENV"
+
+      - name: Build HEV native libraries
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash compile-hevtun.sh
+          cp -r libs V2rayNG/app/
+
+      - name: Resolve and download matching Xray AAR
+        shell: bash
+        run: |
+          set -euo pipefail
+          current_tag=$(git -C AndroidLibXrayLite describe --tags --abbrev=0)
+          echo "CURRENT_TAG=$current_tag" >> "$GITHUB_ENV"
+
+      - name: Download libv2ray AAR
+        uses: robinraju/release-downloader@28fc21f50d76778e7023361aa1f863e717d3d56f # v1.13
+        with:
+          repository: '2dust/AndroidLibXrayLite'
+          tag: ${{ env.CURRENT_TAG }}
+          fileName: 'libv2ray.aar'
+          out-file-path: V2rayNG/app/libs/
+
+      - name: Setup Java
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Run unit tests, compilation, lint and both debug distributions
+        working-directory: V2rayNG
+        run: |
+          ./gradlew \
+            :app:testPlaystoreDebugUnitTest \
+            :app:compilePlaystoreDebugKotlin \
+            :app:lintPlaystoreDebug \
+            :app:lintFdroidDebug \
+            :app:assemblePlaystoreDebug \
+            :app:assembleFdroidDebug
+
+      - name: Verify native libraries in APKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t apks < <(find V2rayNG/app/build/outputs/apk -type f -name '*.apk' | sort)
+          test "${#apks[@]}" -gt 0
+          for abi in arm64-v8a armeabi-v7a x86_64 x86; do
+            found=0
+            for apk in "${apks[@]}"; do
+              if unzip -Z1 "$apk" | grep -Eq "^lib/$abi/(libhev-socks5-tunnel|libhevsockstun|libgojni)\\.so$"; then
+                found=1
+                break
+              fi
+            done
+            test "$found" -eq 1
+          done
+
+      - name: Upload validation reports and APKs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: vpn-validation-${{ github.run_id }}
+          path: |
+            V2rayNG/app/build/reports/**
+            V2rayNG/app/build/outputs/apk/**
+          if-no-files-found: warn

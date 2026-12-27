@@ -25,15 +25,27 @@ import kotlinx.coroutines.launch
  */
 class NetworkMonitor(
     private val connectivity: ConnectivityManager,
+    private val scope: CoroutineScope,
     private val onUnderlyingNetworksChanged: (Array<Network>?) -> Unit,
     private val onHandover: () -> Unit,
 ) {
     private companion object {
         const val HANDOVER_DEBOUNCE_MS = 1000L
+
+        internal fun shouldDispatchHandover(
+            registered: Boolean,
+            scheduledGeneration: Long,
+            currentGeneration: Long,
+        ): Boolean {
+            return registered && scheduledGeneration == currentGeneration
+        }
     }
 
     private var upstream: Network? = null
     private var handoverJob: Job? = null
+    private var registrationGeneration = 0L
+
+    @Volatile
     private var registered = false
 
     /**
@@ -55,6 +67,7 @@ class NetworkMonitor(
 
     private val callback = object : ConnectivityManager.NetworkCallback() {
         override fun onAvailable(network: Network) {
+            if (!registered) return
             val previous = upstream
             upstream = network
             onUnderlyingNetworksChanged(arrayOf(network))
@@ -64,11 +77,13 @@ class NetworkMonitor(
         }
 
         override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
+            if (!registered) return
             // it's a good idea to refresh capabilities
             onUnderlyingNetworksChanged(arrayOf(network))
         }
 
         override fun onLost(network: Network) {
+            if (!registered) return
             onUnderlyingNetworksChanged(null)
         }
     }
@@ -79,6 +94,7 @@ class NetworkMonitor(
     fun register() {
         if (registered) return
         try {
+            registrationGeneration++
             connectivity.requestNetwork(request, callback)
             registered = true
         } catch (e: Exception) {
@@ -90,6 +106,7 @@ class NetworkMonitor(
      * Stops watching and drops the tracked state. Safe to call more than once.
      */
     fun unregister() {
+        registrationGeneration++
         handoverJob?.cancel()
         handoverJob = null
         upstream = null
@@ -105,9 +122,13 @@ class NetworkMonitor(
     private fun scheduleHandover(network: Network) {
         LogUtil.i(AppConfig.TAG, "NetworkMonitor: Upstream is now $network")
         handoverJob?.cancel()
-        handoverJob = CoroutineScope(Dispatchers.IO).launch {
+        val scheduledGeneration = registrationGeneration
+        handoverJob = scope.launch(Dispatchers.IO) {
             try {
                 delay(HANDOVER_DEBOUNCE_MS)
+                if (!shouldDispatchHandover(registered, scheduledGeneration, registrationGeneration)) {
+                    return@launch
+                }
                 onHandover()
             } catch (e: CancellationException) {
                 throw e

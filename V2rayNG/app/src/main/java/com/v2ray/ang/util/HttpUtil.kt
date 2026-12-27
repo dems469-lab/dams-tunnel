@@ -21,6 +21,13 @@ import java.util.concurrent.TimeUnit
 
 object HttpUtil {
 
+    internal fun isHttpsDowngrade(sourceUrl: String, targetUrl: String): Boolean {
+        return runCatching {
+            URI(sourceUrl).scheme.equals("https", ignoreCase = true)
+                && URI(targetUrl).scheme.equals("http", ignoreCase = true)
+        }.getOrDefault(false)
+    }
+
     /**
      * Converts the domain part of a URL string to its IDN (Punycode, ASCII Compatible Encoding) format.
      *
@@ -167,7 +174,7 @@ object HttpUtil {
 
             val headersMap = JsonUtil.parseHeadersToMap(request.requestHeaders)
             for ((key, value) in headersMap) {
-                LogUtil.d(AppConfig.TAG, "Adding custom header: $key = $value")
+                LogUtil.d(AppConfig.TAG, "Adding custom header: $key")
                 try {
                     requestBuilder.header(key, value)
                 } catch (_: IllegalArgumentException) {
@@ -231,6 +238,16 @@ object HttpUtil {
             .readTimeout(timeout.toLong(), TimeUnit.MILLISECONDS)
             .followRedirects(followRedirects)
             .followSslRedirects(followRedirects)
+            .addNetworkInterceptor { chain ->
+                val response = chain.proceed(chain.request())
+                val location = response.header("Location")
+                val target = location?.let { chain.request().url.resolve(it) }
+                if (target != null && isHttpsDowngrade(chain.request().url.toString(), target.toString())) {
+                    response.close()
+                    throw IOException("Refusing HTTPS to HTTP redirect")
+                }
+                response
+            }
 
         if (httpPort != 0) {
             builder.proxy(Proxy(Proxy.Type.HTTP, InetSocketAddress(LOOPBACK, httpPort)))
@@ -286,7 +303,10 @@ object HttpUtil {
         return try {
             client.newCall(requestBuilder.build()).execute().use { response ->
                 if (!response.isSuccessful) {
-                    LogUtil.w(AppConfig.TAG, "Failed to download file, code=${response.code}, url=$url")
+                    LogUtil.w(
+                        AppConfig.TAG,
+                        "Failed to download file, code=${response.code}, url=${LogUtil.redactUrl(url)}"
+                    )
                     return false
                 }
                 val body = response.body ?: return false
@@ -298,7 +318,7 @@ object HttpUtil {
                 true
             }
         } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to download file: $url", e)
+            LogUtil.e(AppConfig.TAG, "Failed to download file: ${LogUtil.redactUrl(url)}", e)
             false
         }
     }

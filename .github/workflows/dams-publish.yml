@@ -12,21 +12,22 @@ on:
         description: "Tag de la release cible (ex. v1.8.1)"
         required: true
 
-permissions:
-  contents: write
-  actions: read
+permissions: {}
 
 jobs:
   publish:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
     steps:
       - name: Download APKs from build run
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          gh run download "${{ inputs.run_id }}" -R "${{ github.repository }}" -n dams-arm64-apk -D dist/arm64
-          gh run download "${{ inputs.run_id }}" -R "${{ github.repository }}" -n dams-universal-apk -D dist/universal
+          gh run download "${{ inputs.run_id }}" -R "${{ github.repository }}" -n arm64-v8a -D dist/arm64
+          gh run download "${{ inputs.run_id }}" -R "${{ github.repository }}" -n universal-apk -D dist/universal
           find dist -name '*.apk' -exec ls -lh {} \;
 
       - name: Upload APKs to the release

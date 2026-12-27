@@ -2,6 +2,8 @@ package com.v2ray.ang
 
 import com.v2ray.ang.util.HttpUtil
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class HttpUtilTest {
@@ -37,5 +39,26 @@ class HttpUtilTest {
         assertEquals(nonAsciiAuth, HttpUtil.toIdnUrl(nonAsciiAuth))
     }
 
+    @Test
+    fun httpsDowngradeIsRejectedButOtherRedirectsAreAllowed() {
+        assertTrue(
+            HttpUtil.isHttpsDowngrade(
+                "https://example.com/subscription",
+                "http://example.com/subscription"
+            )
+        )
+        assertFalse(
+            HttpUtil.isHttpsDowngrade(
+                "https://example.com/subscription",
+                "https://cdn.example.com/subscription"
+            )
+        )
+        assertFalse(
+            HttpUtil.isHttpsDowngrade(
+                "http://localhost/subscription",
+                "http://localhost/next"
+            )
+        )
+    }
 
 }
