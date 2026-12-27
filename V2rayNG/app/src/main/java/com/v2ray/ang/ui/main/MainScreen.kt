@@ -207,6 +207,8 @@ fun MainScreen(
                     onToggle = { onAction(MainAction.ToggleService) },
                 )
 
+                MainUsageCard(onClick = { onNavigate(MainDestination.TrafficHistory) })
+
                 if (groups.isNotEmpty()) {
                     if (groups.size > 1) {
                         GroupTabBar(

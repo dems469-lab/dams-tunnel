@@ -80,6 +80,9 @@
                 android:resource="@xml/shortcuts" />
         </activity>
         <activity
+            android:name=".ui.traffic.TrafficHistoryActivity"
+            android:exported="false" />
+        <activity
             android:name=".ui.server.ServerVmessActivity"
             android:exported="false"
             android:windowSoftInputMode="stateUnchanged|adjustResize" />

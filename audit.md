@@ -560,9 +560,25 @@ Phase 2 — collecte de trafic réelle : implémentée statiquement.
 - remise à zéro de la session courante à l’arrêt, sans toucher aux compteurs ni au moteur natif ;
 - tests JVM purs pour l’agrégation et la rétention, sans initialiser le moteur natif.
 
-Reste à faire après la phase 2 : exposer ces données dans l’accueil, calculer la durée affichée,
-construire la page Consommation, les fenêtres 7/14/30 jours et l’export CSV. La validation GitHub
-et les scénarios de reconnexion restent obligatoires.
+Reste à faire après la phase 2 : construire la page Consommation et son export CSV. La validation
+GitHub et les scénarios de reconnexion restent obligatoires.
+
+Phase 3 — résumé d’accueil et page Consommation : implémentée statiquement.
+
+- ajout d’une carte d’accueil cliquable affichant les volumes persistés et la durée de session,
+  sans valeur simulée ;
+- ajout de la page `TrafficHistoryActivity` avec données du jour, de la veille, synthèses 7/30 jours,
+  graphique segmenté des 7 derniers jours, détail décroissant sur 14 jours, journées sans trafic,
+  texte de rétention et export CSV via le sélecteur de fichiers Android ;
+- ajout de la destination Consommation au tiroir et déclaration manifeste, sans remplacer la
+  navigation Configs ni modifier l’action VPN ;
+- ajout des chaînes nécessaires dans toutes les locales déclarées.
+
+Reste à faire après la phase 3 : améliorer l’en-tête DAMS TUNNEL et la carte serveur, intégrer la
+grille réseau avec vitesse réelle, présenter l’auto-switch et IP Finder à partir de leurs composants
+existants, puis traiter la navigation inférieure demandée sans inventer une destination IP Finder
+absente de l’architecture actuelle. Les tests GitHub, le contrôle du CSV et les scénarios appareil
+/émulateur restent obligatoires. Aucun build ni test local n’a été exécuté.
 
 ## Conclusion
 

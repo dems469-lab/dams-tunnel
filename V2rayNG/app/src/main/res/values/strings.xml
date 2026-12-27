@@ -561,4 +561,16 @@
     <string name="connection_test_empty_message">no details available</string>
     <string name="value_unknown">unknown</string>
 
+    <string name="traffic_title">Consumption</string>
+    <string name="traffic_subtitle">Daily downloads and uploads</string>
+    <string name="traffic_refresh">Refresh</string>
+    <string name="traffic_today">Today</string>
+    <string name="traffic_yesterday">Yesterday</string>
+    <string name="traffic_last_7_days">Last 7 days</string>
+    <string name="traffic_last_30_days">Last 30 days</string>
+    <string name="traffic_total">Total consumption</string>
+    <string name="traffic_detail_14_days">Detail (14 days)</string>
+    <string name="traffic_export_csv">Export tracking (CSV)</string>
+    <string name="traffic_retention_note">Volumes are from the tunnel engine. Retention 90 days; oldest days are removed automatically.</string>
+    <string name="traffic_session">Session</string>
 </resources>

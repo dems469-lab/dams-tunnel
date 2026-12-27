@@ -102,6 +102,10 @@ object TrafficHistoryManager {
     val snapshot: StateFlow<TrafficHistorySnapshot> = _snapshot.asStateFlow()
     val latestInterval: StateFlow<TrafficInterval> = _latestInterval.asStateFlow()
 
+    fun refresh() {
+        if (collectorJob?.isActive != true) _snapshot.value = loadSnapshot()
+    }
+
     internal fun aggregate(stats: List<OutboundTrafficStat>): TrafficInterval {
         return aggregateTrafficStats(stats)
     }
