@@ -488,6 +488,17 @@ et ont ensuite été corrigées. Le second run a compilé la production et les t
 Le helper est maintenant une fonction pure de niveau fichier ; un nouveau run GitHub doit valider
 la correction.
 
+### Validation GitHub — run 52076171159
+
+Résultat : succès sur le commit `a4e3f846`. GitHub a exécuté avec succès les tests JVM, la
+compilation Kotlin Play Store et F-Droid, le lint des deux variantes, l’assemblage des deux APK et
+la vérification des bibliothèques natives dans les APK. La compilation GitHub est donc validée pour
+ce commit ; aucune compilation n’a été exécutée localement.
+
+Le workflow `Build APK` associé au même push a échoué séparément pendant `Decode Keystore` avec
+`encodedString value is not set`. La publication signée reste bloquée par le secret GitHub de
+keystore absent ou vide ; ce problème d’environnement doit être corrigé avant une release signée.
+
 ## Conclusion
 
 Le dépôt est exploitable comme projet Android et dispose d’une base de tests et de CI, mais il ne
