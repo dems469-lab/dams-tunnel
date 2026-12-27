@@ -551,6 +551,19 @@ grille de statistiques avec valeurs absentes explicites, puis la page Consommati
 La compilation et le rendu appareil doivent être validés par GitHub Actions et un émulateur ou un
 appareil ; aucun build local n’est autorisé.
 
+Phase 2 — collecte de trafic réelle : implémentée statiquement.
+
+- ajout d’un collecteur unique branché sur `CoreServiceManager` ;
+- séparation réelle download/upload et proxy/direct, avec exclusion des compteurs bloqués ;
+- remplacement de la lecture concurrente de `NotificationManager` par le dernier intervalle partagé ;
+- persistance des journées dans MMKV, accumulation par date et rétention maximale de 90 jours ;
+- remise à zéro de la session courante à l’arrêt, sans toucher aux compteurs ni au moteur natif ;
+- tests JVM purs pour l’agrégation et la rétention, sans initialiser le moteur natif.
+
+Reste à faire après la phase 2 : exposer ces données dans l’accueil, calculer la durée affichée,
+construire la page Consommation, les fenêtres 7/14/30 jours et l’export CSV. La validation GitHub
+et les scénarios de reconnexion restent obligatoires.
+
 ## Conclusion
 
 Le dépôt est exploitable comme projet Android et dispose d’une base de tests et de CI, mais il ne
