@@ -5,6 +5,7 @@ import com.v2ray.ang.dto.OutboundTrafficStat
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.time.LocalDate
 
 class TrafficHistoryManagerTest {
     @Test
@@ -30,17 +31,19 @@ class TrafficHistoryManagerTest {
 
     @Test
     fun dailyUsageAccumulatesByDateAndKeepsNewestRetentionWindow() {
-        val history = (1..90).map { day ->
-            DailyTrafficUsage("2026-01-%02d".format(day), day.toLong(), day.toLong())
+        val start = LocalDate.of(2026, 1, 1)
+        val history = (0L until 90L).map { offset ->
+            val day = offset + 1
+            DailyTrafficUsage(start.plusDays(offset).toString(), day, day)
         }
         val updated = appendDailyTrafficUsage(
             history = history,
-            date = "2026-01-01",
+            date = start.toString(),
             interval = TrafficInterval(proxyDownloadBytes = 5L, proxyUploadBytes = 7L),
         )
 
         assertEquals(90, updated.size)
-        assertEquals("2026-01-30", updated.first().date)
+        assertEquals(start.plusDays(89).toString(), updated.first().date)
         assertEquals(6L, updated.last().downloadBytes)
         assertEquals(8L, updated.last().uploadBytes)
         assertTrue(updated.none { it.date == "2026-01-31" })
