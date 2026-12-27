@@ -29,7 +29,7 @@ class NetworkMonitor(
     private val onUnderlyingNetworksChanged: (Array<Network>?) -> Unit,
     private val onHandover: () -> Unit,
 ) {
-    private companion object {
+    internal companion object {
         const val HANDOVER_DEBOUNCE_MS = 1000L
 
         internal fun shouldDispatchHandover(

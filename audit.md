@@ -470,11 +470,20 @@ Aucune compilation, aucun test Gradle et aucun test appareil/émulateur n’a é
 
 ### Reste à faire après la phase 7
 
-1. exécuter le workflow GitHub et analyser ses rapports ;
+1. corriger puis relancer le workflow GitHub ;
 2. tester le handover avec arrêt/remplacement du monitor sur appareil ou émulateur ;
 3. inventorier puis réduire l’autorisation cleartext et les certificats utilisateur ;
 4. renforcer le routage full-tunnel, le DNS et les reconnexions ;
 5. ajouter les scénarios Firebase Test Lab, les contrôles SBOM et le secret scanning.
+
+### Validation GitHub — run 52074813211
+
+Le workflow a validé le checkout, le SDK Android, le NDK, la compilation HEV, la résolution de
+l’AAR Xray et l’installation de Java. La compilation du code de production Kotlin a également été
+atteinte. L’étape globale a échoué pendant `compilePlaystoreDebugUnitTestKotlin` pour deux causes
+de tests introduites par la phase 7 : import JUnit 4 au lieu de JUnit Jupiter, et helper du
+`NetworkMonitor` inaccessible depuis le test. Ces deux causes sont corrigées dans le commit suivant
+et doivent être revalidées par un nouveau run GitHub.
 
 ## Conclusion
 
