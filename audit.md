@@ -483,7 +483,10 @@ l’AAR Xray et l’installation de Java. La compilation du code de production K
 atteinte. L’étape globale a échoué pendant `compilePlaystoreDebugUnitTestKotlin` pour deux causes
 de tests introduites par la phase 7 : import JUnit 4 au lieu de JUnit Jupiter, et helper du
 `NetworkMonitor` inaccessible depuis le test. Ces deux causes sont corrigées dans le commit suivant
-et doivent être revalidées par un nouveau run GitHub.
+et ont ensuite été corrigées. Le second run a compilé la production et les tests, puis a échoué sur
+`CoreServiceManagerTest` avec `UnsatisfiedLinkError`, car le test initialisait le singleton natif.
+Le helper est maintenant une fonction pure de niveau fichier ; un nouveau run GitHub doit valider
+la correction.
 
 ## Conclusion
 

@@ -44,6 +44,10 @@ import libv2ray.ProcessFinder
 import java.lang.ref.SoftReference
 import java.net.InetSocketAddress
 
+internal fun shouldReloadAfterHandover(ownedMonitor: Boolean, coreRunning: Boolean): Boolean {
+    return ownedMonitor && coreRunning
+}
+
 object CoreServiceManager {
 
     private val coreController: CoreController = CoreNativeManager.newCoreController(CoreCallback())
@@ -60,10 +64,6 @@ object CoreServiceManager {
 
     /** Tun descriptor the core was started with, null in the proxy only and root run modes. */
     private var currentVpnInterface: ParcelFileDescriptor? = null
-
-    internal fun shouldReloadAfterHandover(ownedMonitor: Boolean, coreRunning: Boolean): Boolean {
-        return ownedMonitor && coreRunning
-    }
 
     var serviceControl: SoftReference<ServiceControl>? = null
         set(value) {

@@ -7,8 +7,8 @@ import org.junit.jupiter.api.Test
 class CoreServiceManagerTest {
     @Test
     fun handoverReloadRequiresOwnedMonitorAndRunningCore() {
-        assertTrue(CoreServiceManager.shouldReloadAfterHandover(ownedMonitor = true, coreRunning = true))
-        assertFalse(CoreServiceManager.shouldReloadAfterHandover(ownedMonitor = false, coreRunning = true))
-        assertFalse(CoreServiceManager.shouldReloadAfterHandover(ownedMonitor = true, coreRunning = false))
+        assertTrue(shouldReloadAfterHandover(ownedMonitor = true, coreRunning = true))
+        assertFalse(shouldReloadAfterHandover(ownedMonitor = false, coreRunning = true))
+        assertFalse(shouldReloadAfterHandover(ownedMonitor = true, coreRunning = false))
     }
 }
